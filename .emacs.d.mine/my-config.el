@@ -111,7 +111,7 @@
     (print "dired-mode-map is bound")
   (print "dired-mode-map is NOT bound"))
 (add-hook 'dired-mode-hook
-	      '(lambda ()
+	  '(lambda ()
              (define-key dired-mode-map "o" 'dired-display-file)))
 
 
@@ -178,6 +178,19 @@
                   magit-git-global-arguments)))
     (magit-status home)))
 
+
+(require 'treemacs)
+(defun my/treemacs-unique-project-name (root)
+  (let* ((projects (treemacs-workspace->projects
+                    (treemacs-current-workspace)))
+         (used-names (mapcar #'treemacs-project->name projects))
+         (base (file-name-nondirectory (directory-file-name root)))
+         (name base)
+         (n 2))
+    (while (member name used-names)
+      (setq name (format "%s (%d)" base n)
+            n (1+ n)))
+    name))
 (defun my/treemacs-find-and-ensure-project ()
   "Show the current file in Treemacs and focus it.
 If the file's project is missing from the active workspace, add it automatically."
@@ -188,20 +201,21 @@ If the file's project is missing from the active workspace, add it automatically
                                       (directory-file-name (dired-current-directory)))) ; need to remove trailing slash for treemacs-find-file to work
                              (and (eq major-mode 'vterm-mode)
                                   (directory-file-name default-directory))))) ; need to remove trailing slash for treemacs-find-file to work
-      (let* (;(orig-buffer (current-buffer)) ; commend this sexp out becuase it doesn't appear to be used
-             ;; Fallback safely: projectile -> project.el -> directory
-             (project-root (or (and (fboundp 'projectile-project-root)
+      
+      (progn      ;; 1. Directly add the project path if Treemacs doesn't recognize it yet
+        (unless (treemacs-is-path current-path :in-workspace)
+          (message "%s not in treemacs workspace" current-path)
+          
+          (let* (;; Fallback safely: projectile -> project.el -> directory
+                 (new-root (or (and (fboundp 'projectile-project-root)
                                     (projectile-project-root))
                                (and (fboundp 'project-current)
                                     (when-let ((pr (project-current)))
-                                      (expand-file-name (project-root pr)))) ;there is a function with the same name as our local var
-                               (file-name-directory current-path))))
-        
-        ;; 1. Directly add the project path if Treemacs doesn't recognize it yet
-        (unless (treemacs-is-path current-path :in-workspace)
-          (message "adding %s to treemacs workspace" current-path)
-          (let ((project-name (file-name-nondirectory (directory-file-name project-root))))
-            (treemacs-do-add-project-to-workspace project-root project-name)))
+                                      (expand-file-name (project-root pr))))
+                               (file-name-directory current-path)))
+                 (project-name (my/treemacs-unique-project-name new-root)))
+            (message "adding root:%s name:%s " new-root project-name)
+            (treemacs-do-add-project-to-workspace new-root project-name)))
         
         ;; 2. Focus current-path in Treemacs
         (let* ((buffer-file-name current-path))
@@ -210,6 +224,16 @@ If the file's project is missing from the active workspace, add it automatically
         ;; 3. Focus the active Treemacs window
         (treemacs-select-window))
     (user-error "Current buffer is not visiting a file")))
+
+(define-minor-mode my/yaml-quick-fold-mode
+  "Minor mode where TAB and f toggle folds without hijacking navigation."
+  :lighter " [Fold]"
+  :keymap (let ((map (make-sparse-keymap)))
+            (define-key map (kbd "TAB") #'+fold/toggle)
+            (define-key map (kbd "<tab>") #'+fold/toggle)
+            (define-key map (kbd "f") #'+fold/toggle)
+            (define-key map (kbd "C-g") (lambda () (interactive) (my/yaml-quick-fold-mode -1)))
+            map))
 
 ;; useful cleaning up after trying out advices
 ;; (defun unadvise-all (symbol)

@@ -1,3 +1,6 @@
+## Defualt Config Locations
+
+~/.config/emacs/static/init.example.el
 
 
 ## How config is found
