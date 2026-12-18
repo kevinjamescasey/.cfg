@@ -32,6 +32,10 @@ else
 fi
 # zmsg 'completed initialization of zsh completion system'
 
+# Disable Ctrl+S / Ctrl+Q flow control in Zsh
+# allows Ctrl+S to work for fwd-i-search. might only be needed for MacOS
+unsetopt flowcontrol
+
 . ~/.zsh.brew.sh
 homebrewShellConfig
 # zmsg 'completed homebrew config'
