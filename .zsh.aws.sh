@@ -12,7 +12,8 @@ function awsShellConfig() {
 
 function awsid() {
     aws sts get-caller-identity
-    aws iam list-account-aliases 
+    aws iam list-account-aliases
+    aws configure list
 }
 
 function awsIamErrorDecode() {
